@@ -83,10 +83,28 @@ func (m *Middleware) methodIsAllowed(requestMethod string) bool {
 
 func (m *Middleware) CORSMiddleware() gin.HandlerFunc {
 	return func(c *gin.Context) {
-		c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
-		c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+		// CORS (правка 22.11.2026). Было: Allow-Origin="*" + Credentials="true".
+		// Браузер ТАКОЕ ОТКЛОНЯЕТ: по спецификации `*` нельзя вместе с
+		// credentials — запрос с `credentials: include` (ЛК/логин/keycloak) с
+		// другого origin падал CORS-ошибкой, хотя сервер отвечал 200. Симптом
+		// для человека — «бэк не отвечает» (на своём origin same-origin, поэтому
+		// там не проявлялось).
+		//
+		// Правильно: если пришёл `Origin` — отражаем ЕГО (reflect) и оставляем
+		// Credentials:true (так валидно); если Origin нет (curl, SSR, боты) —
+		// отдаём `*` без credentials. `Vary: Origin` — чтобы прокси/кэш не
+		// склеивали ответы разных origin'ов.
+		origin := c.GetHeader("Origin")
+		if origin != "" {
+			c.Writer.Header().Set("Access-Control-Allow-Origin", origin)
+			c.Writer.Header().Set("Access-Control-Allow-Credentials", "true")
+			c.Writer.Header().Add("Vary", "Origin")
+		} else {
+			c.Writer.Header().Set("Access-Control-Allow-Origin", "*")
+		}
 		c.Writer.Header().Set("Access-Control-Allow-Headers", "Content-Type, Content-Length, Accept-Encoding, X-CSRF-Token, Authorization, accept, origin, Cache-Control, X-Requested-With")
 		c.Writer.Header().Set("Access-Control-Allow-Methods", "POST, OPTIONS, GET, PUT, DELETE")
+		c.Writer.Header().Set("Access-Control-Expose-Headers", "Content-Length, Content-Type")
 
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(http.StatusNoContent)
