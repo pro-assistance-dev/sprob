@@ -25,8 +25,8 @@ require (
 	github.com/uptrace/bun/dialect/sqlitedialect v1.2.15
 	github.com/uptrace/bun/driver/pgdriver v1.2.15
 	github.com/xuri/excelize/v2 v2.9.0
-	golang.org/x/crypto v0.40.0
-	golang.org/x/net v0.41.0
+	golang.org/x/crypto v0.47.0
+	golang.org/x/net v0.48.0
 	modernc.org/sqlite v1.57.0
 )
 
@@ -89,7 +89,7 @@ require (
 	golang.org/x/exp v0.0.0-20230905200255-921286631fa9 // indirect
 	golang.org/x/image v0.23.0 // indirect
 	golang.org/x/sys v0.47.0 // indirect
-	golang.org/x/text v0.27.0 // indirect
+	golang.org/x/text v0.34.0 // indirect
 	google.golang.org/protobuf v1.34.2 // indirect
 	gopkg.in/check.v1 v1.0.0-20201130134442-10cb98267c6c // indirect
 	gopkg.in/ini.v1 v1.67.0 // indirect
