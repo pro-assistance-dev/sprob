@@ -1,3 +1,23 @@
+## v1.19.0 (02.12.2026) — feat(publish): общий пакет постинга в Telegram и ОК
+
+> Публикация постов ленты во внешние каналы вынесена из проекта sred в общий
+> пакет, чтобы не дублировать код в других проектах (запрос владельца).
+
+- **`modules/publish`** — единый интерфейс `Publisher` (Configured/Reason/
+  Publish/Edit) и тип `Post{Text, PhotoFiles}`.
+- **`publish.Telegram`** — Bot API: текст/фото/медиагруппы (по 10), ретраи с
+  backoff, `Edit` (editMessageCaption/editMessageText) для обновления
+  изменённых постов.
+- **`publish.OK`** — Одноклассники: `mediatopic.post` с `type=GROUP_THEME`,
+  фото файлами через `photosV2` (`list:[{"id":token}]`), подпись запроса `sig`.
+  ОК не умеет править пост — `Edit` возвращает `ErrEditUnsupported`.
+- **`BuildText`** — общая сборка текста: HTML (TG) и plain (ОК). Упоминания ВК
+  (`[club…|…]`, `[id…|…]`, `[url|…]`) → кликабельны в TG; ссылку на сам пост
+  (`…/wall…`) в дубль НЕ ставим (`IsSelfPost`).
+- **`PreparePhoto(s)`** — ресайз фото до 1280px (imaging, q82) перед аплоадом;
+  оригиналы не трогаются.
+- Зависимость: `github.com/disintegration/imaging v1.6.2`.
+
 ## v1.18.2 (02.12.2026) — chore(deps): security-патчи golang.org/x
 
 > Патч-релиз зависимостей (функциональных изменений нет).
