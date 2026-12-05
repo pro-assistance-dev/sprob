@@ -26,6 +26,53 @@ func (s *Service) GetResponsesByPublication(c context.Context, publicationID str
 	return s.r.GetResponses(c, uuid.NullUUID{UUID: uuid.MustParse(publicationID), Valid: true}, filters)
 }
 
+// ResponseItem — ответ вместе с ГОТОВЫМИ значениями по полям (`answers`).
+//
+// ⚠️ Зачем отдельные `answers`, а не резолв по частям формы на клиенте.
+// Ответ (`Response.Reply`) содержит только сырые `formFill.fieldFills`
+// (варианты — uuid'ами). Чтобы показать человеку «Да»/«Тренинг»/число, их
+// нужно сопоставить с вариантами формы и типами полей. Резолвить это на
+// КЛИЕНТЕ — значит продублировать разбор типов (`fillText`) в JS и разойтись
+// с выгрузкой xlsx (там вариант — подпись). Делаем РАЗ один на сервере —
+// тем же кодом, что и xlsx.
+type ResponseItem struct {
+	*models.Response
+	Answers []Answer `json:"answers"`
+}
+
+// GetResponsesWithAnswers — ответы публикации с готовыми значениями по полям.
+// Ответы отдаются в порядке создания (свежие последними — как в xlsx).
+func (s *Service) GetResponsesWithAnswers(c context.Context, publicationID string, filters map[string]string) ([]ResponseItem, error) {
+	publication, err := s.r.GetPublication(c, publicationID)
+	if err != nil {
+		return nil, err
+	}
+	form, err := s.r.GetForm(c, publication.FormID)
+	if err != nil {
+		return nil, err
+	}
+	responses, err := s.r.GetResponses(c, publication.ID, filters)
+	if err != nil {
+		return nil, err
+	}
+
+	fields := formFields(form)
+	variantNames := collectVariantNames(fields)
+
+	items := make([]ResponseItem, 0, len(responses))
+	for _, response := range responses {
+		var fills forms.FieldFills
+		if response.FormFill != nil {
+			fills = response.FormFill.FieldFills
+		}
+		items = append(items, ResponseItem{
+			Response: response,
+			Answers:  buildAnswers(fields, fills, variantNames),
+		})
+	}
+	return items, nil
+}
+
 // Summary — сводка по публикации: счётчик ответов, разрез по параметрам,
 // агрегаты по каждому вопросу (распределение вариантов / список значений).
 type Summary struct {
@@ -205,14 +252,11 @@ func (s *Service) ExportXlsx(c context.Context, publicationID string) ([]byte, s
 }
 
 // fieldAnswerText — текстовое представление ответа на вопрос (для выгрузки).
+// Делегирует общему `FieldAnswerText`, чтобы xlsx и API-ответы считали
+// значение ОДНИМ кодом (иначе разъедутся при новом типе поля).
 func fieldAnswerText(field *forms.Field, fills forms.FieldFills, variantNames map[uuid.NullUUID]string) string {
-	for _, fill := range fills {
-		if fill.FieldID != field.ID {
-			continue
-		}
-		return fillText(field, fill, variantNames)
-	}
-	return ""
+	value, _ := FieldAnswerText(field, fills, variantNames)
+	return value
 }
 
 // collectFieldValue добавляет вклад ответа в агрегаты вопроса.

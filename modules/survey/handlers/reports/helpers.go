@@ -116,3 +116,49 @@ func fileName(publication *models.Publication) string {
 	}
 	return slug + "-responses.xlsx"
 }
+
+// Answer — значение одного поля в ответе (для таблицы/карточек в админке).
+// Плоский: клиенту не нужно повторно резолвить варианты по форме.
+type Answer struct {
+	FieldID string `json:"fieldId"`
+	Code string `json:"code"`
+	Name string `json:"name"`
+	ValueType string `json:"valueType"`
+	Value string `json:"value"`
+}
+
+// FieldAnswerText — готовый текст ответа на поле (радио → подпись, набор →
+// «A; B», число/дата → строка). Экспортировано, чтобы EXCEL-выгрузка и
+// API-ответы строили значение ОДНИМ путём (не дублировать разбор типов).
+func FieldAnswerText(field *forms.Field, fills forms.FieldFills, variantNames map[uuid.NullUUID]string) (string, bool) {
+	for _, fill := range fills {
+		if fill.FieldID != field.ID {
+			continue
+		}
+		return fillText(field, fill, variantNames), true
+	}
+	return "", false
+}
+
+// buildAnswers — значения по полям для ОДНОГО ответа в порядке формы.
+func buildAnswers(fields forms.Fields, fills forms.FieldFills, variantNames map[uuid.NullUUID]string) []Answer {
+	res := make([]Answer, 0, len(fields))
+	for _, field := range fields {
+		value, ok := FieldAnswerText(field, fills, variantNames)
+		if !ok {
+			continue
+		}
+		valueType := ""
+		if field.ValueType != nil {
+			valueType = field.ValueType.Name
+		}
+		res = append(res, Answer{
+			FieldID: field.ID.UUID.String(),
+			Code: field.Code,
+			Name: field.Name,
+			ValueType: valueType,
+			Value: value,
+		})
+	}
+	return res
+}

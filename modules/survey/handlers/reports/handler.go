@@ -57,6 +57,8 @@ func (h *Handler) ByForm(c *gin.Context) {
 
 // Responses — GET /api/publications/:id/responses — ответы публикации (таб «Ответы»).
 // Фильтр по параметрам анкеты: `?param_<key>=<value>` (например `param_dept=cardio`).
+// Каждый ответ несёт `answers` — готовые значения по полям (радио → подпись,
+// набор → «A; B», число/дата → строка): клиенту не нужно резолвить варианты.
 func (h *Handler) Responses(c *gin.Context) {
 	filters := make(map[string]string)
 	for key, values := range c.Request.URL.Query() {
@@ -65,7 +67,7 @@ func (h *Handler) Responses(c *gin.Context) {
 		}
 		filters[strings.TrimPrefix(key, "param_")] = values[0]
 	}
-	res, err := h.s.GetResponsesByPublication(c.Request.Context(), c.Param("id"), filters)
+	res, err := h.s.GetResponsesWithAnswers(c.Request.Context(), c.Param("id"), filters)
 	if h.helper.HTTP.HandleError(c, err) {
 		return
 	}
