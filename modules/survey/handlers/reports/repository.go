@@ -54,7 +54,44 @@ func (r *Repository) GetForm(c context.Context, formID uuid.NullUUID) (*forms.Fo
 	if err != nil {
 		return nil, err
 	}
+	// ⚠️ ДЕДУПЛИКАЦИЯ ПОЛЕЙ (05.12.2026). `Fields` × `AnswerVariants` — два
+	// has-many в одном join дают ДЕКАРТОВО ПРОИЗВЕДЕНИЕ: у поля с вариантами
+	// оно повторяется столько раз, сколько вариантов. В ответах/таблице/карточке
+	// это давало ДУБЛИ вопросов и удвоенные счётчики в сводке. Чиним ЗДЕСЬ,
+	// а не в каждого потребителя: `formFields` отсюда берут и summary, и xlsx,
+	// и новые ответы.
+	dedupeFormFields(&item)
 	return &item, nil
+}
+
+// dedupeFormFields убирает повторы полей внутри секции (по id поля, а НЕ по
+// code: у Яндекс-форм бывали одинаковые коды у разных полей). Логика 1:1 с
+// `forms/handlers/forms.dedupeFormFields`, но там она неэкспортируемая —
+// держим ту же семантику рядом с местом применения.
+func dedupeFormFields(form *forms.Form) {
+	if form == nil {
+		return
+	}
+	for _, sec := range form.FormSections {
+		if sec == nil {
+			continue
+		}
+		seen := make(map[uuid.UUID]bool, len(sec.Fields))
+		out := make(forms.Fields, 0, len(sec.Fields))
+		for _, f := range sec.Fields {
+			if f == nil {
+				continue
+			}
+			if f.ID.Valid {
+				if seen[f.ID.UUID] {
+					continue
+				}
+				seen[f.ID.UUID] = true
+			}
+			out = append(out, f)
+		}
+		sec.Fields = out
+	}
 }
 
 // GetResponses возвращает ответы публикации с ответами по полям.
