@@ -2,6 +2,7 @@ package reports
 
 import (
 	"context"
+	"strings"
 
 	forms "github.com/pro-assistance-dev/sprob/modules/forms/models"
 	"github.com/pro-assistance-dev/sprob/modules/survey/models"
@@ -277,6 +278,18 @@ func collectFieldValue(field *forms.Field, fill *forms.FieldFill, variantNames m
 		}
 	case field.ValueType.IsNumber():
 		*numberSum += float64(fill.ValueNumber)
+	case field.ValueType.IsBoolean():
+		// ⚠️ true/false → Да/Нет в распределении (правка владельца 05.12.2026).
+		switch strings.ToLower(strings.TrimSpace(fill.ValueString)) {
+		case "true":
+			counts["Да"]++
+		case "false":
+			counts["Нет"]++
+		case "":
+			// не отвечено — не считаем
+		default:
+			counts[fill.ValueString]++
+		}
 	default:
 		if fill.ValueString != "" {
 			*textValues = append(*textValues, fill.ValueString)

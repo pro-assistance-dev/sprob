@@ -93,3 +93,21 @@ func TestFieldAnswerText_Missing(t *testing.T) {
 		t.Errorf("ожидали пусто (ok=false), получили value=%q ok=%v", value, ok)
 	}
 }
+
+// fillText — boolean true/false → «Да»/«Нет» (правка владельца 05.12.2026).
+func TestFillText_Boolean(t *testing.T) {
+	field := newField(uuid.New(), "Согласие", "consent", "boolean")
+	cases := map[string]string{
+		"true": "Да",
+		"false": "Нет",
+		"TRUE": "Да",
+		"": "",
+	}
+	for raw, want := range cases {
+		fill := &forms.FieldFill{FieldID: field.ID, ValueString: raw}
+		got, _ := FieldAnswerText(field, forms.FieldFills{fill}, nil)
+		if got != want {
+			t.Errorf("boolean %q: ожидали %q, получили %q", raw, want, got)
+		}
+	}
+}

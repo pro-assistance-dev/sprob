@@ -64,6 +64,17 @@ func fillText(field *forms.Field, fill *forms.FieldFill, variantNames map[uuid.N
 		return strings.Join(parts, "; ")
 	case field.ValueType.IsNumber():
 		return formatFloat(float64(fill.ValueNumber))
+	case field.ValueType.IsBoolean():
+		// ⚠️ Хранится строкой "true"/"false" — в отчётах/ответах человеку
+		// показываем «Да»/«Нет» (правка владельца 05.12.2026). Пустое/иное —
+		// отдаём как есть (не теряем данные).
+		switch strings.ToLower(strings.TrimSpace(fill.ValueString)) {
+		case "true":
+			return "Да"
+		case "false":
+			return "Нет"
+		}
+		return fill.ValueString
 	default:
 		return fill.ValueString
 	}

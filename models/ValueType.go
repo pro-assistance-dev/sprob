@@ -36,3 +36,10 @@ func (item *ValueType) IsSet() bool {
 func (item *ValueType) IsRadio() bool {
 	return item.Name == "radio"
 }
+
+// IsBoolean — чекбокс/тумблер (согласие на обработку ПДн и т.п.).
+// Хранится строкой "true"/"false" (см. fill.setString). В отчётах/ответах
+// показывается как «Да»/«Нет», а не сырыми true/false (правка владельца).
+func (item *ValueType) IsBoolean() bool {
+	return item.Name == "boolean"
+}
